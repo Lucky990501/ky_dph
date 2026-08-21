@@ -1,6 +1,9 @@
 CLAUDE.local.md
 .env
 node_modules/
+.dsh-data/
+dsh-web.log
+dsh-web.err.log
 lib/
 *.tsbuildinfo
 pnpm-debug.log

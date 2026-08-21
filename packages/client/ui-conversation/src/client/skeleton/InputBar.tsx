@@ -30,6 +30,7 @@ import {
   attachmentErrorText, attachmentRailLabels, dropOverlayLabels, imageSizeText, lightboxLabels,
 } from '../image-labels.ts'
 import { ContextMeter } from './ContextMeter.tsx'
+import { NewMediaQuickActions } from './NewMediaQuickActions.tsx'
 import { PermissionSelect } from './PermissionSelect.tsx'
 import css from './InputBar.module.css'
 
@@ -43,11 +44,13 @@ interface ComposerRailItem extends AttachmentRailItem {
 
 export type InputBarProps = ComposerBarProps
 
+const NEW_MEDIA_AGENT_PRESET = 'new-media-agent'
+
 export function InputBar({
   useSession, useInput, inputActions, keyboard, addImages, removeImage, draftImages,
   resolveSubmitMode, toggleCommandMenu, stop, command, t,
   renderSlot, useNotices, useLexicon, useMenuLauncher,
-  useProjection, sessionId, variant, disabled: inert = false, blocked,
+  useProjection, useSessions, sessionId, variant, disabled: inert = false, blocked,
   workspacePickerOpen = false, onRequestWorkspace,
   placeholder, accessory, overlay, leftItems, rightItems, footer,
 }: InputBarProps) {
@@ -59,6 +62,9 @@ export function InputBar({
   const running = useSession(s => s.running) ?? false
   const subagent = useSession(s => s.subagent) ?? null
   const removed = useSession(s => s.removed) ?? false
+  const isNewMediaAgent = useSessions(state => (
+    sessionId !== undefined && state.byId[sessionId]?.agentPreset === NEW_MEDIA_AGENT_PRESET
+  ))
   // Plan mode swaps the textarea placeholder (the projection is the folded
   // host value; owner-prop placeholders — hero, session-unavailable — win).
   const planActive = useProjection('plan', plan => plan !== undefined && (plan.pending ? !plan.active : plan.active))
@@ -117,6 +123,12 @@ export function InputBar({
       composingRef.current = false
     }, 10)
   }
+
+  const applyNewMediaPrompt = useCallback((prompt: string) => {
+    if (!live || inert || blocked !== undefined) return
+    inputActions.setDraft(prompt)
+    inputRef.current?.focus()
+  }, [blocked, inert, inputActions, live])
 
   // The Access seat's data: the host-computed permissions projection
   // (undefined = capability absent → the chip renders nothing).
@@ -661,6 +673,9 @@ export function InputBar({
         <div className={clsx(css.notice, notice.level === 'error' && css.noticeError)} role="status">
           {notice.text}
         </div>
+      )}
+      {variant === 'hero' && isNewMediaAgent && live && !inert && blocked === undefined && (
+        <NewMediaQuickActions onPick={applyNewMediaPrompt} />
       )}
       {/* Trigger clicks land on the card, not the textarea: the toolbar row's
           disabled controls swallow clicks otherwise (the CSS state disarms
